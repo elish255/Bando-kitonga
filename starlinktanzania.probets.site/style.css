@@ -473,6 +473,42 @@ label {
     margin: 8px 0 0
 }
 
+.gateway-routing {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 14px;
+    margin: 0 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: .87rem;
+    line-height: 1.45
+}
+
+.gateway-routing span {
+    color: var(--mut);
+    font-size: .82rem
+}
+
+.text-field {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit
+}
+
+.text-field:focus {
+    border-color: var(--brand-hover);
+    outline: 0
+}
+
 .err {
     color: var(--err);
     font-size: .88rem;
