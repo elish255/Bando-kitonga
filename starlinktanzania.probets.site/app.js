@@ -7,11 +7,12 @@
         formStep = $('step-form'),
         stateStep = $('step-state');
     const phoneEl = $('phone'),
+        customerNameEl = $('customer-name'),
+        customerEmailEl = $('customer-email'),
         payBtn = $('m-pay'),
         formErr = $('form-err');
-    const provBtns = Array.from(document.querySelectorAll('.prov'));
-    const POLL_MS = 3000,
-        POLL_MAX_MS = 150000;
+    const POLL_MS = 10000,
+        POLL_MAX_MS = 180000;
 
     /* ---------- instructional hero carousel ---------- */
     const heroStage = $('hero-stage');
@@ -161,7 +162,7 @@
     }
 
     let selected = null,
-        provider = null,
+        operationId = null,
         pollTimer = null,
         pollStart = 0,
         currentRef = null;
@@ -183,16 +184,6 @@
         });
     });
 
-    /* ---------- payment network chips ---------- */
-    function setProvider(key) {
-        provider = key;
-        provBtns.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.p === key)));
-    }
-    provBtns.forEach((b) => b.addEventListener('click', () => {
-        setProvider(b.dataset.p);
-        formErr.hidden = true;
-    }));
-
     /* ---------- phone helpers ---------- */
     function normalize(v) {
         let d = v.replace(/\D+/g, '');
@@ -212,7 +203,7 @@
         $('sum-price').textContent = selected.price;
         payBtn.textContent = T.pay_btn + ' ' + selected.price;
         payBtn.disabled = false;
-        setProvider(btn.dataset.netkey); // default to the bundle's network; the customer can change it
+        operationId = crypto.randomUUID();
         showForm();
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -356,9 +347,18 @@
     formStep.addEventListener('submit', async (e) => {
         e.preventDefault();
         formErr.hidden = true;
-        if (!provider) {
-            formErr.textContent = T.err_provider;
+        const customerName = customerNameEl.value.trim();
+        const customerEmail = customerEmailEl.value.trim();
+        if (customerName.length < 2 || customerName.length > 100) {
+            formErr.textContent = 'Weka jina kamili lenye herufi 2 hadi 100.';
             formErr.hidden = false;
+            customerNameEl.focus();
+            return;
+        }
+        if (!customerEmailEl.validity.valid || customerEmail.length > 254) {
+            formErr.textContent = 'Weka barua pepe sahihi.';
+            formErr.hidden = false;
+            customerEmailEl.focus();
             return;
         }
         const local = normalize(phoneEl.value);
@@ -368,6 +368,7 @@
             phoneEl.focus();
             return;
         }
+        if (!operationId) operationId = crypto.randomUUID();
         payBtn.disabled = true;
         const label = payBtn.textContent;
         payBtn.textContent = T.sending;
@@ -378,7 +379,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     package: selected.id,
-                    provider,
+                    operationId,
+                    name: customerName,
+                    email: customerEmail,
                     phone: '0' + local
                 }),
                 credentials: 'same-origin'
@@ -388,11 +391,12 @@
                 formErr.textContent = data.error || T.err_generic;
                 formErr.hidden = false;
                 if (data.debug) console.warn('Gateway debug', data.debug);
+                if (data.allowRetry) operationId = crypto.randomUUID();
                 payBtn.disabled = false;
                 payBtn.textContent = label;
                 return;
             }
-            currentRef = data.uuid;
+            currentRef = data.reference;
             showState('wait', T.wait_title, T.wait_text.replace('%s', data.phone), [
                 [T.close, 'ghost', closeModal]
             ]);
@@ -421,8 +425,12 @@
 
     async function tick() {
         try {
-            const res = await fetch('/api/status?uuid=' + encodeURIComponent(currentRef), {
-                cache: 'no-store'
+            const res = await fetch('/api/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reference: currentRef }),
+                cache: 'no-store',
+                credentials: 'same-origin'
             });
             const data = await res.json();
             if (data.status === 'completed') {
@@ -434,7 +442,10 @@
             if (data.status === 'failed') {
                 showState('bad', T.fail_title, T.fail_text, [
                     [T.close, 'ghost', closeModal],
-                    [T.retry, 'go', showForm],
+                    [T.retry, 'go', () => {
+                        operationId = crypto.randomUUID();
+                        showForm();
+                    }],
                 ]);
                 return;
             }

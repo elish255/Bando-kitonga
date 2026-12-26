@@ -371,20 +371,23 @@
                 <h3 id="m-title">Malipo ya kifurushi</h3>
                 <div class="sum"><span id="sum-name"></span><strong id="sum-price"></strong></div>
 
-                <label id="prov-label">Lipa kwa mtandao gani?</label>
-                <div class="provs" id="provs" role="radiogroup" aria-labelledby="prov-label">
-                    <button type="button" class="prov" role="radio" aria-checked="false" data-p="vodacom" style="--c:#E60000"><i></i>Vodacom</button>
-                    <button type="button" class="prov" role="radio" aria-checked="false" data-p="yas" style="--c:#FFC20E"><i></i>Yas</button>
-                    <button type="button" class="prov" role="radio" aria-checked="false" data-p="airtel" style="--c:#C2185B"><i></i>Airtel</button>
-                    <button type="button" class="prov" role="radio" aria-checked="false" data-p="halotel" style="--c:#F37021"><i></i>Halotel</button>
+                <div class="gateway-routing" role="note">
+                    <strong>Mtandao wa malipo</strong>
+                    <span>SplashPay itachagua mtandao wa simu kulingana na namba utakayoingiza.</span>
                 </div>
+
+                <label for="customer-name">Jina kamili</label>
+                <input class="text-field" id="customer-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+
+                <label for="customer-email">Barua pepe</label>
+                <input class="text-field" id="customer-email" name="email" type="email" autocomplete="email" maxlength="254" required>
 
                 <label for="phone">Namba ya simu ya malipo</label>
                 <div class="phone">
                     <span>+255</span>
                     <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="712 345 678" maxlength="16" required>
                 </div>
-                <p class="hint">Utapokea ombi la malipo (STK push) kwenye namba hii. Namba lazima iwe ya mtandao uliochagua hapo juu.</p>
+                <p class="hint">Utapokea ombi la malipo kwenye simu yako. Hakikisha namba inaweza kupokea ujumbe wa uthibitisho.</p>
                 <p class="err" id="form-err" role="alert" hidden></p>
                 <div class="row">
                     <button type="button" class="ghost" id="m-cancel">Ghairi</button>
@@ -418,7 +421,6 @@
                 "retry": "Jaribu tena",
                 "close": "Funga",
                 "err_phone": "Namba si sahihi. Mfano: 0712 345 678 (inaanza na 06 au 07).",
-                "err_provider": "Tafadhali chagua mtandao wa kulipia.",
                 "err_generic": "Imeshindikana kutuma ombi la malipo. Jaribu tena baada ya muda mfupi.",
                 "err_network": "Tatizo la mtandao. Angalia muunganisho wako kisha ujaribu tena."
             }

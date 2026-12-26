@@ -1,38 +1,72 @@
-const {
-  getCredentials,
-  requestDalipay,
-  sendJson,
-} = require('../lib/dalipay');
+const { and, eq, inArray } = require('drizzle-orm');
+const { db } = require('../lib/db');
+const { paymentTransactions } = require('../lib/schema');
+const { normalizeProviderStatus, publicPaymentStatus, requestSplashPay } = require('../lib/splashpay');
+const { isSameOrigin, parseJsonBody, sendJson } = require('../lib/http');
+
+const REFERENCE_PATTERN = /^bk_[0-9a-f]{32}$/i;
+const MUTABLE_STATUSES = ['initiating', 'pending', 'processing'];
+
+function matchesStoredPayment(remote, local) {
+  return remote?.reference === local.reference &&
+    Number(remote?.amount) === local.amount &&
+    String(remote?.currency || '').toUpperCase() === 'TZS';
+}
 
 module.exports = async function status(req, res) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return sendJson(res, 405, { error: 'Njia hii inakubali GET pekee.' });
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return sendJson(res, 405, { ok: false, error: 'Njia hii inakubali POST pekee.' });
+  }
+  if (!isSameOrigin(req)) {
+    return sendJson(res, 403, { ok: false, error: 'Ombi halikuruhusiwa.' });
   }
 
-  const uuid = typeof req.query?.uuid === 'string' ? req.query.uuid : '';
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid)) {
-    return sendJson(res, 400, { error: 'Kumbukumbu ya malipo si sahihi.' });
+  const body = parseJsonBody(req);
+  const reference = typeof body?.reference === 'string' ? body.reference : '';
+  if (!REFERENCE_PATTERN.test(reference)) {
+    return sendJson(res, 400, { ok: false, error: 'Kumbukumbu ya malipo si sahihi.' });
   }
 
   try {
-    getCredentials();
-    const collection = await requestDalipay(`/collections/${encodeURIComponent(uuid)}/status`, {
-      method: 'GET',
-    });
-    const gatewayStatus = String(collection?.status || '').toLowerCase();
-    const status = gatewayStatus === 'success'
-      ? 'completed'
-      : gatewayStatus === 'failed'
-        ? 'failed'
-        : 'processing';
+    const [local] = await db.select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.reference, reference))
+      .limit(1);
+    if (!local) return sendJson(res, 404, { ok: false, error: 'Malipo hayajapatikana.' });
 
-    return sendJson(res, 200, { status });
-  } catch (error) {
-    if (error.message === 'DALIPAY_CONFIGURATION_MISSING') {
-      return sendJson(res, 503, { error: 'Malipo hayajasanidiwa bado.' });
+    if (!MUTABLE_STATUSES.includes(local.status)) {
+      return sendJson(res, 200, { ok: true, status: publicPaymentStatus(local.status) });
     }
 
-    return sendJson(res, 502, { error: 'Imeshindikana kupata hali ya malipo.' });
+    try {
+      const payload = await requestSplashPay('/payments/check-status', {
+        method: 'POST',
+        body: { reference },
+      });
+      const data = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+
+      if (matchesStoredPayment(data, local)) {
+        const gatewayStatus = normalizeProviderStatus(data.payment_status || data.transaction_status || data.status);
+        await db.update(paymentTransactions)
+          .set({ status: gatewayStatus, updatedAt: new Date() })
+          .where(and(
+            eq(paymentTransactions.reference, reference),
+            inArray(paymentTransactions.status, MUTABLE_STATUSES),
+          ));
+      }
+    } catch (error) {
+      if (error.message === 'SPLASHPAY_CONFIGURATION_MISSING') {
+        return sendJson(res, 503, { ok: false, error: 'Malipo hayajasanidiwa bado.' });
+      }
+    }
+
+    const [current] = await db.select({ status: paymentTransactions.status })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.reference, reference))
+      .limit(1);
+    return sendJson(res, 200, { ok: true, status: publicPaymentStatus(current?.status || 'pending') });
+  } catch {
+    return sendJson(res, 500, { ok: false, error: 'Imeshindikana kupata hali ya malipo.' });
   }
 };

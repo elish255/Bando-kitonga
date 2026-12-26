@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f4">
+  <title>Admin · Bando Kitonga</title>
+  <meta name="description" content="Usimamizi wa provider za malipo za Bando Kitonga.">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="Urambazaji wa admin">
+      <a class="brand" href="./" aria-label="Bando Kitonga, rudi kwenye tovuti">
+        <span class="brand-mark" aria-hidden="true">BK</span>
+        <span><strong>BANDO KITONGA</strong><small>OPERATIONS</small></span>
+      </a>
+      <nav class="side-nav">
+        <a class="nav-item nav-item-active" href="#overview" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">⌂</span> Muhtasari
+        </a>
+        <a class="nav-item" href="#provider">
+          <span class="nav-icon" aria-hidden="true">⇄</span> Provider za malipo
+        </a>
+        <a class="nav-item" href="#activity">
+          <span class="nav-icon" aria-hidden="true">↗</span> Shughuli za malipo
+        </a>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="side-caption">MFUMO</span>
+        <span class="system-state"><i aria-hidden="true"></i> Salama kwa admin</span>
+        <a class="back-link" href="./">← Rudi kwenye tovuti</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <span class="crumb">BANDO KITONGA <span aria-hidden="true">/</span> ADMIN</span>
+        <div class="topbar-actions">
+          <span class="admin-label">Sehemu ya usimamizi</span>
+          <button type="button" class="text-button" id="logout-button" hidden>Toka</button>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">PAYMENT OPERATIONS</p>
+            <h1>Provider za malipo</h1>
+            <p class="intro">Dhibiti hali ya malipo ya simu na uangalie kama SplashPay imeunganishwa.</p>
+          </div>
+          <button type="button" class="button button-quiet" id="refresh-button" hidden>
+            <span aria-hidden="true">↻</span> Sasisha
+          </button>
+        </section>
+
+        <div class="notice" id="page-message" role="status" aria-live="polite" hidden></div>
+
+        <section class="auth-view" id="auth-view" aria-labelledby="auth-title" hidden>
+          <div class="auth-card">
+            <span class="auth-kicker">ADMIN ACCESS</span>
+            <h2 id="auth-title">Ingia kwenye paneli</h2>
+            <p class="muted">Tumia akaunti ya admin iliyoidhinishwa kwa mfumo huu.</p>
+            <form id="login-form" novalidate>
+              <label for="login-email">Barua pepe</label>
+              <input id="login-email" name="email" type="email" autocomplete="username" required maxlength="254">
+              <label for="login-password">Nenosiri</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128">
+              <button class="button button-primary button-full" type="submit">Ingia</button>
+              <p class="form-message" id="login-message" role="alert" hidden></p>
+            </form>
+            <details class="setup-details">
+              <summary>Sanidi akaunti ya kwanza ya admin</summary>
+              <p class="muted setup-copy">Tumia barua pepe ya admin na token ya usanidi iliyowekwa kwenye mazingira ya mradi. Hii inaruhusiwa mara moja tu.</p>
+              <form id="setup-form" novalidate>
+                <label for="setup-email">Barua pepe ya admin</label>
+                <input id="setup-email" name="email" type="email" autocomplete="email" required maxlength="254">
+                <label for="setup-password">Nenosiri jipya</label>
+                <input id="setup-password" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+                <label for="setup-token">Token ya usanidi</label>
+                <input id="setup-token" name="token" type="password" autocomplete="off" required minlength="32" maxlength="256">
+                <button class="button button-quiet button-full" type="submit">Unda akaunti ya admin</button>
+                <p class="form-message" id="setup-message" role="alert" hidden></p>
+              </form>
+            </details>
+          </div>
+        </section>
+
+        <section class="dashboard" id="dashboard" hidden>
+          <div class="status-strip" id="provider-status" role="status" aria-live="polite">
+            <span class="status-mark" aria-hidden="true"></span>
+            <span id="provider-status-text">Inapakia hali ya malipo…</span>
+          </div>
+
+          <section class="provider-section" id="provider" aria-labelledby="provider-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">GATEWAY INAYOTUMIKA</p>
+                <h2 id="provider-title">SplashPay</h2>
+              </div>
+              <span class="provider-badge"><i aria-hidden="true"></i> MOBILE MONEY</span>
+            </div>
+
+            <article class="provider-card">
+              <div class="provider-card-head">
+                <div class="provider-identity">
+                  <span class="provider-logo" aria-hidden="true">S</span>
+                  <div>
+                    <h3>SplashPay Collections</h3>
+                    <p class="muted">Malipo ya M-Pesa, Airtel Money, Mixx by Yas na HaloPesa.</p>
+                  </div>
+                </div>
+                <span class="pill" id="enabled-pill">Inapakia</span>
+              </div>
+
+              <dl class="provider-details">
+                <div><dt>Hali ya provider</dt><dd id="provider-enabled">Inapakia</dd></div>
+                <div><dt>Mazingira ya API</dt><dd id="provider-mode">Inapakia</dd></div>
+                <div><dt>Funguo za API</dt><dd id="credentials-state">Inapakia</dd></div>
+              </dl>
+
+              <div class="provider-actions">
+                <button type="button" class="button button-quiet" id="test-button">Jaribu muunganisho</button>
+                <button type="button" class="button button-primary" id="toggle-button">Inapakia…</button>
+              </div>
+              <p class="inline-message" id="provider-message" role="status" aria-live="polite" hidden></p>
+            </article>
+
+            <p class="security-note"><strong>Usalama wa funguo:</strong> Funguo za SplashPay husomwa upande wa seva pekee. Paneli hii haizionyeshi wala kuzihifadhi kwenye jedwali la mipangilio.</p>
+          </section>
+
+          <section class="activity-section" id="activity" aria-labelledby="activity-title">
+            <div class="section-heading activity-heading">
+              <div>
+                <p class="eyebrow">RECONCILIATION</p>
+                <h2 id="activity-title">Shughuli za malipo</h2>
+              </div>
+              <span class="muted" id="activity-count">Malipo 12 ya hivi karibuni</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <caption class="sr-only">Malipo ya karibuni yaliyoanzishwa kupitia SplashPay</caption>
+                <thead><tr><th scope="col">Kumbukumbu</th><th scope="col">Kifurushi</th><th scope="col">Kiasi</th><th scope="col">Hali</th><th scope="col">Tarehe</th></tr></thead>
+                <tbody id="transactions-body"><tr><td colspan="5" class="table-empty">Inapakia shughuli…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <footer class="admin-footer">Bando Kitonga <span aria-hidden="true">·</span> Payment operations</footer>
+      </div>
+    </main>
+  </div>
+  <script src="admin.js" defer></script>
+</body>
+</html>
