@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f5f4">
+  <meta name="referrer" content="no-referrer">
   <title>Admin · Bando Kitonga</title>
   <meta name="description" content="Usimamizi wa provider za malipo za Bando Kitonga.">
   <link rel="stylesheet" href="admin.css">
@@ -68,6 +69,23 @@
               <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128">
               <button class="button button-primary button-full" type="submit">Ingia</button>
               <p class="form-message" id="login-message" role="alert" hidden></p>
+            </form>
+            <button class="text-button forgot-password" id="forgot-password-button" type="button">Umesahau nenosiri?</button>
+            <form id="reset-request-form" hidden novalidate>
+              <label for="reset-request-email">Barua pepe ya akaunti ya admin</label>
+              <input id="reset-request-email" name="email" type="email" autocomplete="email" required maxlength="254">
+              <button class="button button-primary button-full" type="submit">Tuma kiungo cha kubadilisha nenosiri</button>
+              <p class="form-message" id="reset-request-message" role="status" aria-live="polite" hidden></p>
+              <button class="text-button auth-back-button" id="back-to-login-from-request" type="button">Rudi kuingia</button>
+            </form>
+            <form id="password-reset-form" hidden novalidate>
+              <label for="reset-password">Nenosiri jipya</label>
+              <input id="reset-password" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+              <label for="reset-password-confirm">Thibitisha nenosiri jipya</label>
+              <input id="reset-password-confirm" name="passwordConfirm" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+              <button class="button button-primary button-full" type="submit">Hifadhi nenosiri jipya</button>
+              <p class="form-message" id="password-reset-message" role="alert" aria-live="polite" hidden></p>
+              <button class="text-button auth-back-button" id="back-to-login-from-reset" type="button">Rudi kuingia</button>
             </form>
             <details class="setup-details">
               <summary>Sanidi akaunti ya kwanza ya admin</summary>

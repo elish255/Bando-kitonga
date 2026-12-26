@@ -7,8 +7,17 @@
   const pageMessage = $('#page-message');
   const loginForm = $('#login-form');
   const setupForm = $('#setup-form');
+  const resetRequestForm = $('#reset-request-form');
+  const passwordResetForm = $('#password-reset-form');
   const loginMessage = $('#login-message');
   const setupMessage = $('#setup-message');
+  const resetRequestMessage = $('#reset-request-message');
+  const passwordResetMessage = $('#password-reset-message');
+  const setupDetails = document.querySelector('.setup-details');
+  const authTitle = $('#auth-title');
+  const authIntro = authView.querySelector('.auth-card > .muted');
+  const initialSearch = new URLSearchParams(window.location.search);
+  let authMode = initialSearch.has('token') ? 'reset' : 'login';
   const providerMessage = $('#provider-message');
   let providerEnabled = false;
   let credentialsConfigured = false;
@@ -26,9 +35,32 @@
     delete element.dataset.kind;
   }
 
+  function setAuthMode(mode) {
+    authMode = mode;
+    loginForm.hidden = mode !== 'login';
+    $('#forgot-password-button').hidden = mode !== 'login';
+    resetRequestForm.hidden = mode !== 'request';
+    passwordResetForm.hidden = mode !== 'reset';
+    setupDetails.hidden = mode !== 'login';
+    authTitle.textContent = mode === 'login'
+      ? 'Ingia kwenye paneli'
+      : mode === 'request'
+        ? 'Umesahau nenosiri?'
+        : 'Weka nenosiri jipya';
+    authIntro.textContent = mode === 'login'
+      ? 'Tumia akaunti ya admin iliyoidhinishwa kwa mfumo huu.'
+      : mode === 'request'
+        ? 'Weka barua pepe ya akaunti ya admin ili upokee kiungo cha kubadilisha nenosiri.'
+        : 'Chagua nenosiri jipya lenye angalau herufi 12.';
+    clearMessage(loginMessage);
+    clearMessage(resetRequestMessage);
+    clearMessage(passwordResetMessage);
+  }
+
   function showLogin(message = '') {
     authView.hidden = false;
     dashboard.hidden = true;
+    setAuthMode(authMode);
     $('#logout-button').hidden = true;
     $('#refresh-button').hidden = true;
     if (message) showMessage(pageMessage, message, 'error');
@@ -224,6 +256,92 @@
     }
   });
 
+  $('#forgot-password-button').addEventListener('click', () => {
+    $('#reset-request-email').value = $('#login-email').value.trim();
+    setAuthMode('request');
+    $('#reset-request-email').focus();
+  });
+
+  $('#back-to-login-from-request').addEventListener('click', () => {
+    setAuthMode('login');
+    $('#login-email').focus();
+  });
+
+  $('#back-to-login-from-reset').addEventListener('click', () => {
+    window.history.replaceState({}, document.title, window.location.pathname);
+    setAuthMode('login');
+    $('#login-email').focus();
+  });
+
+  resetRequestForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!resetRequestForm.reportValidity()) return;
+    clearMessage(resetRequestMessage);
+    const submitButton = resetRequestForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+
+    try {
+      const { response } = await requestJson('/api/auth/request-password-reset', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: $('#reset-request-email').value.trim(),
+          redirectTo: new URL('/admin.html', window.location.origin).toString(),
+        }),
+      });
+      showMessage(
+        resetRequestMessage,
+        response.ok
+          ? 'Ikiwa barua pepe hii inahusishwa na akaunti ya admin, kiungo cha kubadilisha nenosiri kitatumwa.'
+          : 'Ombi halijakamilika. Jaribu tena baadaye.',
+        response.ok ? 'info' : 'error',
+      );
+    } catch {
+      showMessage(resetRequestMessage, 'Ombi halijakamilika. Jaribu tena baadaye.', 'error');
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  passwordResetForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!passwordResetForm.reportValidity()) return;
+    clearMessage(passwordResetMessage);
+    const newPassword = $('#reset-password').value;
+    const confirmation = $('#reset-password-confirm').value;
+    const token = new URLSearchParams(window.location.search).get('token');
+
+    if (newPassword !== confirmation) {
+      showMessage(passwordResetMessage, 'Manenosiri hayalingani. Yaandike tena.', 'error');
+      return;
+    }
+    if (!token) {
+      showMessage(passwordResetMessage, 'Kiungo hiki si sahihi au muda wake umeisha. Omba kiungo kipya.', 'error');
+      return;
+    }
+
+    const submitButton = passwordResetForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    try {
+      const { response } = await requestJson('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ newPassword, token }),
+      });
+      if (!response.ok) {
+        showMessage(passwordResetMessage, 'Kiungo hiki si sahihi au muda wake umeisha. Omba kiungo kipya.', 'error');
+        return;
+      }
+      window.history.replaceState({}, document.title, window.location.pathname);
+      passwordResetForm.reset();
+      setAuthMode('login');
+      showMessage(loginMessage, 'Nenosiri limebadilishwa. Ingia kwa kutumia nenosiri jipya.', 'info');
+      $('#login-password').focus();
+    } catch {
+      showMessage(passwordResetMessage, 'Imeshindikana kuhifadhi nenosiri. Jaribu tena.', 'error');
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
   setupForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!setupForm.reportValidity()) return;
@@ -336,5 +454,12 @@
     }
   });
 
-  loadDashboard().catch(() => showLogin('Imeshindikana kuwasiliana na seva. Jaribu tena baadaye.'));
+  if (authMode === 'reset') {
+    showLogin();
+  } else if (initialSearch.get('error') === 'INVALID_TOKEN') {
+    showLogin();
+    showMessage(loginMessage, 'Kiungo cha kubadilisha nenosiri si sahihi au muda wake umeisha. Omba kiungo kipya.', 'error');
+  } else {
+    loadDashboard().catch(() => showLogin('Imeshindikana kuwasiliana na seva. Jaribu tena baadaye.'));
+  }
 })();

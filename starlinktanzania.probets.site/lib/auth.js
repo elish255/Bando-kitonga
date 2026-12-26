@@ -48,14 +48,51 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
+async function sendPasswordResetEmail(email, url) {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const domain = process.env.RESEND_EMAIL_DOMAIN?.trim().toLowerCase();
+  if (!apiKey || !domain || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) {
+    console.error('Bando Kitonga password reset email is not configured.');
+    return;
+  }
+
+  const { Resend } = await import('resend');
+  const { error } = await new Resend(apiKey).emails.send({
+    from: `Bando Kitonga <no-reply@${domain}>`,
+    to: [email],
+    subject: 'Badilisha nenosiri la akaunti yako ya admin',
+    text: `Habari,\n\nTumepokea ombi la kubadilisha nenosiri la akaunti ya admin ya Bando Kitonga. Fungua kiungo hiki ili kuweka nenosiri jipya:\n\n${url}\n\nKiungo hiki kina muda wa matumizi. Ikiwa hukuomba mabadiliko haya, puuza barua pepe hii.`,
+  });
+  if (error) throw new Error('PASSWORD_RESET_EMAIL_FAILED');
+}
+
 const authPromise = import('better-auth').then(({ betterAuth }) => betterAuth({
   database: pool,
   baseURL,
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
+    minPasswordLength: 12,
+    maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+      if (!adminEmail || user.email?.trim().toLowerCase() !== adminEmail) return;
+
+      const { waitUntil } = await import('@vercel/functions');
+      waitUntil(sendPasswordResetEmail(user.email, url).catch(() => {
+        console.error('Bando Kitonga password reset email could not be sent.');
+      }));
+    },
   },
   trustedOrigins: [...trustedOrigins],
+  rateLimit: {
+    enabled: true,
+    customRules: {
+      '/request-password-reset': { window: 60, max: 3 },
+      '/reset-password': { window: 60, max: 5 },
+    },
+  },
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,

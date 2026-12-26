@@ -43,6 +43,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .topbar-actions { display: flex; align-items: center; gap: 18px; }
 .admin-label { color: var(--muted); font-size: .78rem; }
 .text-button { padding: 7px 10px; border: 0; background: transparent; color: var(--accent); font-size: .82rem; font-weight: 750; }
+.forgot-password { display: block; margin: 10px 0 0 auto; padding: 4px 0; }
+.auth-back-button { margin-top: 12px; }
 .content-wrap { width: min(1080px, 100%); margin: 0 auto; padding: 40px clamp(18px, 4vw, 52px) 24px; }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 27px; }
 .eyebrow { margin: 0 0 8px; color: var(--muted); font-size: .67rem; font-weight: 850; letter-spacing: .15em; }

@@ -16,6 +16,8 @@ function getAuthHandler() {
 const allowedRoutes = new Set([
   'change-password',
   'get-session',
+  'request-password-reset',
+  'reset-password',
   'sign-in/email',
   'sign-out',
 ]);
