@@ -1,6 +1,6 @@
 const { timingSafeEqual } = require('node:crypto');
 const { eq } = require('drizzle-orm');
-const { auth } = require('../../lib/auth');
+const { getAuth } = require('../../lib/auth');
 const { db } = require('../../lib/db');
 const { user } = require('../../lib/schema');
 const { headersFromRequest, isSameOrigin, parseJsonBody, sendJson } = require('../../lib/http');
@@ -46,6 +46,7 @@ module.exports = async function bootstrapAdmin(req, res) {
       return sendJson(res, 409, { ok: false, error: 'Akaunti ya admin tayari imesanidiwa.' });
     }
 
+    const auth = await getAuth();
     await auth.api.signUpEmail({
       headers: headersFromRequest(req),
       body: {

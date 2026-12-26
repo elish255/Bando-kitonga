@@ -1,4 +1,3 @@
-const { betterAuth } = require('better-auth');
 const { pool } = require('./db');
 
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -49,7 +48,7 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-const auth = betterAuth({
+const authPromise = import('better-auth').then(({ betterAuth }) => betterAuth({
   database: pool,
   baseURL,
   emailAndPassword: {
@@ -71,6 +70,6 @@ const auth = betterAuth({
         },
       }
     : {}),
-});
+}));
 
-module.exports = { auth };
+module.exports = { getAuth: () => authPromise };

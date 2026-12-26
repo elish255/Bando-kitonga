@@ -1,8 +1,18 @@
-const { toNodeHandler } = require('better-auth/node');
-const { auth } = require('../../lib/auth');
+const { getAuth } = require('../../lib/auth');
 const { sendJson } = require('../../lib/http');
 
-const authHandler = toNodeHandler(auth.handler);
+let authHandlerPromise;
+
+function getAuthHandler() {
+  if (!authHandlerPromise) {
+    authHandlerPromise = Promise.all([
+      import('better-auth/node'),
+      getAuth(),
+    ]).then(([{ toNodeHandler }, auth]) => toNodeHandler(auth.handler));
+  }
+  return authHandlerPromise;
+}
+
 const allowedRoutes = new Set([
   'change-password',
   'get-session',
@@ -19,6 +29,7 @@ module.exports = async function betterAuthRoute(req, res) {
     return sendJson(res, 404, { ok: false, error: 'Njia haipatikani.' });
   }
 
+  const authHandler = await getAuthHandler();
   return authHandler(req, res);
 };
 
