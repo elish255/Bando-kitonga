@@ -4,6 +4,10 @@
       "maxDuration": 20
     }
   },
+  "rewrites": [
+    { "source": "/elly", "destination": "/admin.html" },
+    { "source": "/elly/", "destination": "/admin.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

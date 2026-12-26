@@ -2,9 +2,10 @@ const { and, eq, inArray } = require('drizzle-orm');
 const { db } = require('../lib/db');
 const { paymentTransactions } = require('../lib/schema');
 const { normalizeProviderStatus, publicPaymentStatus, requestSplashPay } = require('../lib/splashpay');
+const { requestNoripesa } = require('../lib/noripesa');
 const { isSameOrigin, parseJsonBody, sendJson } = require('../lib/http');
 
-const REFERENCE_PATTERN = /^bk_[0-9a-f]{32}$/i;
+const REFERENCE_PATTERN = /^(?:bk|np)_[0-9a-f]{32}$/i;
 const MUTABLE_STATUSES = ['initiating', 'pending', 'processing'];
 
 function matchesStoredPayment(remote, local) {
@@ -40,13 +41,24 @@ module.exports = async function status(req, res) {
     }
 
     try {
-      const payload = await requestSplashPay('/payments/check-status', {
-        method: 'POST',
-        body: { reference },
-      });
+      const isNoripesa = reference.startsWith('np_');
+      const payload = isNoripesa
+        ? await requestNoripesa('/status', {
+            method: 'POST',
+            body: { reference: local.providerReference || local.reference },
+          })
+        : await requestSplashPay('/payments/check-status', {
+            method: 'POST',
+            body: { reference },
+          });
       const data = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+      const matchesPayment = isNoripesa
+        ? data?.merchant_reference === local.reference &&
+          (local.providerReference === null || local.providerReference === data?.reference) &&
+          Number(data?.amount) === local.amount && String(data?.currency || '').toUpperCase() === 'TZS'
+        : matchesStoredPayment(data, local);
 
-      if (matchesStoredPayment(data, local)) {
+      if (matchesPayment) {
         const gatewayStatus = normalizeProviderStatus(data.payment_status || data.transaction_status || data.status);
         await db.update(paymentTransactions)
           .set({ status: gatewayStatus, updatedAt: new Date() })
@@ -56,7 +68,7 @@ module.exports = async function status(req, res) {
           ));
       }
     } catch (error) {
-      if (error.message === 'SPLASHPAY_CONFIGURATION_MISSING') {
+      if (error.message === 'SPLASHPAY_CONFIGURATION_MISSING' || error.message === 'NORIPESA_CONFIGURATION_MISSING') {
         return sendJson(res, 503, { ok: false, error: 'Malipo hayajasanidiwa bado.' });
       }
     }

@@ -12,6 +12,7 @@
   const providerMessage = $('#provider-message');
   let providerEnabled = false;
   let credentialsConfigured = false;
+  let activeProvider = 'splashpay';
 
   function showMessage(element, text, kind = 'info') {
     element.textContent = text;
@@ -66,6 +67,14 @@
 
     providerEnabled = body.settings.enabled;
     credentialsConfigured = body.settings.credentialsConfigured;
+    activeProvider = body.settings.provider === 'noripesa' ? 'noripesa' : 'splashpay';
+    const providerName = activeProvider === 'noripesa' ? 'Noripesa' : 'SplashPay';
+    $('#provider-select').value = activeProvider;
+    $('#provider-title').textContent = providerName;
+    $('#provider-name').textContent = activeProvider === 'noripesa' ? 'Noripesa Collections' : 'SplashPay Collections';
+    $('#provider-description').textContent = activeProvider === 'noripesa'
+      ? 'USSD push ya malipo kwenye M-Pesa, Airtel Money, Mixx by Yas na HaloPesa.'
+      : 'Malipo ya M-Pesa, Airtel Money, Mixx by Yas na HaloPesa.';
     $('#provider-enabled').textContent = providerEnabled ? 'Imewashwa' : 'Imesitishwa';
     $('#provider-mode').textContent = body.settings.mode === 'test'
       ? 'Sandbox / Test'
@@ -77,15 +86,18 @@
     $('#enabled-pill').dataset.state = providerEnabled ? 'active' : 'inactive';
     $('#provider-status').dataset.state = providerEnabled && credentialsConfigured ? 'active' : 'inactive';
     $('#provider-status-text').textContent = !credentialsConfigured
-      ? 'Funguo za SplashPay hazijathibitishwa; malipo hayawezi kuanzishwa.'
+      ? `Funguo za ${providerName} hazijathibitishwa; malipo hayawezi kuanzishwa.`
       : providerEnabled
-        ? 'SplashPay imewashwa kwa malipo mapya.'
+        ? `${providerName} imewashwa kwa malipo mapya.`
         : 'Malipo mapya yamesitishwa na admin.';
-    $('#toggle-button').textContent = providerEnabled ? 'Sitisha malipo' : 'Washa SplashPay';
+    $('#toggle-button').textContent = providerEnabled ? 'Sitisha malipo' : `Washa ${providerName}`;
     $('#toggle-button').disabled = !providerEnabled && !credentialsConfigured;
     $('#test-button').disabled = !credentialsConfigured;
+    $('#save-provider-button').disabled = activeProvider === $('#provider-select').value;
     if (!credentialsConfigured) {
-      showMessage(providerMessage, 'Weka SPLASHPAY_KEY na SPLASHPAY_SECRET kwenye mazingira ya mradi ili kuwezesha maombi ya malipo.', 'error');
+      showMessage(providerMessage, activeProvider === 'noripesa'
+        ? 'Weka NORIPESA_API_KEY kwenye mazingira ya seva ili kuwezesha malipo.'
+        : 'Weka SPLASHPAY_KEY na SPLASHPAY_SECRET kwenye mazingira ya seva ili kuwezesha malipo.', 'error');
     } else {
       clearMessage(providerMessage);
     }
@@ -238,9 +250,45 @@
     }
   });
 
+  $('#provider-select').addEventListener('change', () => {
+    $('#save-provider-button').disabled = activeProvider === $('#provider-select').value;
+  });
+
+  $('#save-provider-button').addEventListener('click', async () => {
+    const nextProvider = $('#provider-select').value;
+    if (!['splashpay', 'noripesa'].includes(nextProvider) || nextProvider === activeProvider) return;
+    const nextName = nextProvider === 'noripesa' ? 'Noripesa' : 'SplashPay';
+    if (!window.confirm(`Malipo mapya yatatumwa kupitia ${nextName}. Una uhakika wa kubadilisha provider?`)) {
+      $('#provider-select').value = activeProvider;
+      $('#save-provider-button').disabled = true;
+      return;
+    }
+
+    clearMessage(providerMessage);
+    $('#save-provider-button').disabled = true;
+    try {
+      const { response, body } = await requestJson('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ provider: nextProvider }),
+      });
+      if (!response.ok || !body.ok) {
+        showMessage(providerMessage, body.error || 'Imeshindikana kubadilisha provider.', 'error');
+        $('#provider-select').value = activeProvider;
+        return;
+      }
+      showMessage(providerMessage, `Provider ya malipo mapya sasa ni ${nextName}.`, 'info');
+      await loadDashboard();
+    } catch {
+      $('#provider-select').value = activeProvider;
+      showMessage(providerMessage, 'Imeshindikana kuhifadhi provider. Jaribu tena.', 'error');
+    } finally {
+      $('#save-provider-button').disabled = activeProvider === $('#provider-select').value;
+    }
+  });
+
   $('#toggle-button').addEventListener('click', async () => {
     const nextEnabled = !providerEnabled;
-    if (!nextEnabled && !window.confirm('Kusitisha SplashPay kutazuia maombi mapya ya malipo. Una uhakika?')) return;
+    if (!nextEnabled && !window.confirm(`Kusitisha ${activeProvider === 'noripesa' ? 'Noripesa' : 'SplashPay'} kutazuia maombi mapya ya malipo. Una uhakika?`)) return;
     clearMessage(providerMessage);
     $('#toggle-button').disabled = true;
     try {

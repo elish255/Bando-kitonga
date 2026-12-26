@@ -11,6 +11,7 @@ const {
   publicPaymentStatus,
   requestSplashPay,
 } = require('../lib/splashpay');
+const { requestNoripesa } = require('../lib/noripesa');
 const { isSameOrigin, parseJsonBody, sendJson } = require('../lib/http');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -45,13 +46,17 @@ module.exports = async function collect(req, res) {
   }
 
   try {
-    const [providerSettings] = await db.select({ enabled: paymentProviderSettings.enabled })
+    const [providerSettings] = await db.select({
+      enabled: paymentProviderSettings.enabled,
+      provider: paymentProviderSettings.provider,
+    })
       .from(paymentProviderSettings)
       .where(eq(paymentProviderSettings.id, 1))
       .limit(1);
     if (!providerSettings?.enabled) {
       return sendJson(res, 503, { ok: false, error: 'Malipo yamesitishwa kwa sasa.' });
     }
+    const provider = providerSettings.provider === 'noripesa' ? 'noripesa' : 'splashpay';
 
     const operationHash = createHmac('sha256', process.env.BETTER_AUTH_SECRET)
       .update(JSON.stringify({ package: body.package, amount, phone, customerName, customerEmail }))
@@ -76,7 +81,7 @@ module.exports = async function collect(req, res) {
       });
     }
 
-    const reference = `bk_${operationId.replace(/-/g, '')}`;
+    const reference = `${provider === 'noripesa' ? 'np' : 'bk'}_${operationId.replace(/-/g, '')}`;
     await db.insert(paymentTransactions).values({
       reference,
       operationId,
@@ -93,29 +98,53 @@ module.exports = async function collect(req, res) {
     if (!saved || saved.operationHash !== operationHash) {
       return sendJson(res, 409, { ok: false, error: 'Ombi hili tayari limetumika.' });
     }
+    if (saved.reference !== reference) {
+      return sendJson(res, 200, {
+        ok: true,
+        reference: saved.reference,
+        phone: `+${phone}`,
+        status: publicPaymentStatus(saved.status),
+      });
+    }
 
     try {
-      const payload = await requestSplashPay('/payments/mobile-money', {
-        method: 'POST',
-        idempotencyKey: operationId,
-        body: {
-          amount,
-          currency: 'TZS',
-          reference,
-          phone,
-          customer_name: customerName,
-          customer_email: customerEmail,
-        },
-      });
+      const payload = provider === 'noripesa'
+        ? await requestNoripesa('/collect', {
+            method: 'POST',
+            idempotencyKey: operationId,
+            body: {
+              amount,
+              phone,
+              customer_name: customerName,
+              customer_email: customerEmail,
+              merchant_reference: reference,
+              description: `Bando ${body.package}`,
+            },
+          })
+        : await requestSplashPay('/payments/mobile-money', {
+            method: 'POST',
+            idempotencyKey: operationId,
+            body: {
+              amount,
+              currency: 'TZS',
+              reference,
+              phone,
+              customer_name: customerName,
+              customer_email: customerEmail,
+            },
+          });
       const data = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
-      const matchesOperation = data?.reference === reference &&
-        Number(data?.amount) === amount && String(data?.currency || '').toUpperCase() === 'TZS';
+      const matchesOperation = provider === 'noripesa'
+        ? data?.merchant_reference === reference && Number(data?.amount) === amount &&
+          String(data?.currency || '').toUpperCase() === 'TZS'
+        : data?.reference === reference && Number(data?.amount) === amount &&
+          String(data?.currency || '').toUpperCase() === 'TZS';
       const paymentStatus = matchesOperation
         ? normalizeProviderStatus(data?.payment_status || data?.transaction_status || data?.status)
         : 'pending';
-      const providerReference = typeof data?.transaction_id === 'string'
-        ? data.transaction_id.slice(0, 160)
-        : null;
+      const providerReference = provider === 'noripesa'
+        ? (typeof data?.reference === 'string' ? data.reference.slice(0, 160) : null)
+        : (typeof data?.transaction_id === 'string' ? data.transaction_id.slice(0, 160) : null);
 
       await updateTransaction(reference, {
         status: paymentStatus,
@@ -129,16 +158,25 @@ module.exports = async function collect(req, res) {
         status: publicPaymentStatus(paymentStatus),
       });
     } catch (error) {
-      if (String(error.code || '').toUpperCase() === 'DUPLICATE_REQUEST') {
+      const errorCode = String(error.code || '').toUpperCase();
+      if (errorCode === 'DUPLICATE_REQUEST' || errorCode === 'PROVIDER_OUTCOME_UNKNOWN') {
         await updateTransaction(reference, { status: 'pending' });
         return sendJson(res, 200, { ok: true, reference, phone: `+${phone}`, status: 'processing' });
+      }
+      if (errorCode === 'PUSH_IN_PROGRESS') {
+        await updateTransaction(reference, { status: 'failed' });
+        return sendJson(res, 429, {
+          ok: false,
+          allowRetry: true,
+          error: 'Ombi la awali bado liko wazi kwenye simu hii. Kamilisha au ghairi ombi hilo, kisha ujaribu tena.',
+        });
       }
       if (error.status && error.status < 500 && error.status !== 429) {
         await updateTransaction(reference, { status: 'failed' });
         return sendJson(res, 502, {
           ok: false,
           allowRetry: true,
-          error: 'SplashPay haikukubali ombi la malipo. Hakiki taarifa kisha ujaribu tena.',
+          error: `${provider === 'noripesa' ? 'Noripesa' : 'SplashPay'} haikukubali ombi la malipo. Hakiki taarifa kisha ujaribu tena.`,
         });
       }
       if (error.status === 429) {
@@ -149,7 +187,7 @@ module.exports = async function collect(req, res) {
           error: 'Maombi ya malipo ni mengi kwa sasa. Subiri kidogo kisha ujaribu tena.',
         });
       }
-      if (error.message === 'SPLASHPAY_CONFIGURATION_MISSING') {
+      if (error.message === 'SPLASHPAY_CONFIGURATION_MISSING' || error.message === 'NORIPESA_CONFIGURATION_MISSING') {
         await updateTransaction(reference, { status: 'failed' });
         return sendJson(res, 503, { ok: false, allowRetry: true, error: 'Malipo hayajasanidiwa bado. Jaribu tena baadaye.' });
       }
