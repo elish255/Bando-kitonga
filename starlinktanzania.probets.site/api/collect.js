@@ -1,4 +1,4 @@
-const { createHmac } = require('node:crypto');
+const { createHmac, randomBytes } = require('node:crypto');
 const { eq } = require('drizzle-orm');
 const { db } = require('../lib/db');
 const { paymentProviderSettings, paymentTransactions } = require('../lib/schema');
@@ -83,7 +83,7 @@ module.exports = async function collect(req, res) {
 
     const reference = provider === 'noripesa'
       ? `np_${operationId.replace(/-/g, '')}`
-      : `INV_${operationId.replace(/-/g, '').toUpperCase()}`;
+      : `INV-${Date.now().toString(36).toUpperCase()}-${randomBytes(4).toString('hex').toUpperCase()}`;
     await db.insert(paymentTransactions).values({
       reference,
       operationId,
