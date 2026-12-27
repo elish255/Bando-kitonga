@@ -81,7 +81,9 @@ module.exports = async function collect(req, res) {
       });
     }
 
-    const reference = `${provider === 'noripesa' ? 'np' : 'bk'}_${operationId.replace(/-/g, '')}`;
+    const reference = provider === 'noripesa'
+      ? `np_${operationId.replace(/-/g, '')}`
+      : `INV_${operationId.replace(/-/g, '').toUpperCase()}`;
     await db.insert(paymentTransactions).values({
       reference,
       operationId,

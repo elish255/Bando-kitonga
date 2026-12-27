@@ -5,7 +5,7 @@ const { normalizeProviderStatus, publicPaymentStatus, requestSplashPay } = requi
 const { requestNoripesa } = require('../lib/noripesa');
 const { isSameOrigin, parseJsonBody, sendJson } = require('../lib/http');
 
-const REFERENCE_PATTERN = /^(?:bk|np)_[0-9a-f]{32}$/i;
+const REFERENCE_PATTERN = /^(?:(?:bk|np)_[0-9a-f]{32}|inv_[0-9a-f]{32})$/i;
 const MUTABLE_STATUSES = ['initiating', 'pending', 'processing'];
 
 function matchesStoredPayment(remote, local) {
