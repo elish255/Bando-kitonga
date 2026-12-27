@@ -95,11 +95,12 @@ function normalizeCustomerName(value) {
   return name;
 }
 
-function normalizeCustomerEmail(value) {
-  if (typeof value !== 'string') return null;
-  const email = value.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  return email;
+function generateCustomerEmail(name) {
+  const localPart = name.normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return `${localPart || 'customer'}@example.com`;
 }
 
 function normalizeProviderStatus(value) {
@@ -118,7 +119,7 @@ function publicPaymentStatus(status) {
 module.exports = {
   getCredentialStatus,
   getCredentials,
-  normalizeCustomerEmail,
+  generateCustomerEmail,
   normalizeCustomerName,
   normalizePhone,
   normalizeProviderStatus,

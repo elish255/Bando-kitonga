@@ -3,7 +3,7 @@ const { eq } = require('drizzle-orm');
 const { db } = require('../lib/db');
 const { paymentProviderSettings, paymentTransactions } = require('../lib/schema');
 const {
-  normalizeCustomerEmail,
+  generateCustomerEmail,
   normalizeCustomerName,
   normalizePhone,
   normalizeProviderStatus,
@@ -35,11 +35,11 @@ module.exports = async function collect(req, res) {
   const amount = packageAmount(body?.package);
   const phone = normalizePhone(body?.phone);
   const customerName = normalizeCustomerName(body?.name);
-  const customerEmail = normalizeCustomerEmail(body?.email);
+  const customerEmail = customerName ? generateCustomerEmail(customerName) : null;
   const operationId = typeof body?.operationId === 'string' ? body.operationId : '';
 
   if (!amount || !phone || !customerName || !customerEmail || !UUID_PATTERN.test(operationId)) {
-    return sendJson(res, 400, { ok: false, error: 'Hakiki kifurushi, jina, barua pepe na namba ya simu.' });
+    return sendJson(res, 400, { ok: false, error: 'Hakiki kifurushi, jina na namba ya simu.' });
   }
   if (!process.env.BETTER_AUTH_SECRET || Buffer.byteLength(process.env.BETTER_AUTH_SECRET) < 32) {
     return sendJson(res, 503, { ok: false, error: 'Malipo hayajasanidiwa bado. Jaribu tena baadaye.' });

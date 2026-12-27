@@ -8,7 +8,6 @@
         stateStep = $('step-state');
     const phoneEl = $('phone'),
         customerNameEl = $('customer-name'),
-        customerEmailEl = $('customer-email'),
         payBtn = $('m-pay'),
         formErr = $('form-err');
     const POLL_MS = 10000,
@@ -348,17 +347,10 @@
         e.preventDefault();
         formErr.hidden = true;
         const customerName = customerNameEl.value.trim();
-        const customerEmail = customerEmailEl.value.trim();
         if (customerName.length < 2 || customerName.length > 100) {
             formErr.textContent = 'Weka jina kamili lenye herufi 2 hadi 100.';
             formErr.hidden = false;
             customerNameEl.focus();
-            return;
-        }
-        if (!customerEmailEl.validity.valid || customerEmail.length > 254) {
-            formErr.textContent = 'Weka barua pepe sahihi.';
-            formErr.hidden = false;
-            customerEmailEl.focus();
             return;
         }
         const local = normalize(phoneEl.value);
@@ -381,7 +373,6 @@
                     package: selected.id,
                     operationId,
                     name: customerName,
-                    email: customerEmail,
                     phone: '0' + local
                 }),
                 credentials: 'same-origin'
