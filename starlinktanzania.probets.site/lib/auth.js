@@ -28,6 +28,7 @@ if (process.env.NODE_ENV === 'development') {
   for (const origin of [
     'http://localhost:3000',
     'http://localhost:4174',
+    'http://localhost:4176',
     process.env.V0_RUNTIME_URL,
     process.env.V0_DEV_APP_URL,
     process.env.V0_BUILD_URL,
@@ -42,6 +43,8 @@ if (process.env.NODE_ENV === 'production') {
   for (const origin of [
     process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
     process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`,
+    'https://bandokitonga.store',
+    'https://www.bandokitonga.store',
   ]) {
     const normalized = origin && originOf(origin);
     if (normalized) trustedOrigins.add(normalized);
