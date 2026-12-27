@@ -246,8 +246,12 @@
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      if (!response.ok) {
+      if (response.status === 401) {
         showMessage(loginMessage, 'Barua pepe au nenosiri si sahihi.', 'error');
+        return;
+      }
+      if (!response.ok) {
+        showMessage(loginMessage, 'Huduma ya kuingia haipatikani kwa sasa. Jaribu tena baadaye.', 'error');
         return;
       }
       await loadDashboard();
