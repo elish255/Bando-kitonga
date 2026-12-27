@@ -158,9 +158,9 @@ main {
 
 .tabs {
     display: flex;
-    gap: 8px;
+    gap: 12px;
     overflow-x: auto;
-    padding: 2px 0 14px;
+    padding: 4px 0 18px;
     scrollbar-width: none
 }
 
@@ -169,14 +169,17 @@ main {
 }
 
 .tab {
+    min-height: 50px;
     border: 1px solid var(--line);
     background: #fff;
     color: var(--ink);
-    padding: 9px 16px;
+    padding: 12px 20px;
     border-radius: 99px;
+    font-size: .95rem;
     font-weight: 700;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     white-space: nowrap
 }
@@ -718,21 +721,26 @@ label {
 /* ---------- 4 networks on small phones ---------- */
 
 @media (max-width:600px) {
+    .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible
+    }
     .tab {
-        padding: 8px 6px
+        padding: 12px 14px
     }
 }
 
 @media (max-width:380px) {
     .tab {
-        padding: 7px 3px;
-        font-size: .78rem;
-        gap: 4px
+        padding: 11px 8px;
+        font-size: .85rem;
+        gap: 6px
     }
     .tab i,
     .net i {
-        width: 8px;
-        height: 8px
+        width: 9px;
+        height: 9px
     }
 }
 
